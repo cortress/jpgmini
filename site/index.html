@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JPG Mini</title>
+  <meta name="description" content="JPG-Bilder im Browser verkleinern – verlustfrei oder stark komprimiert, auch als JPEG XL. Ideal für den E-Mail-Versand. Nichts wird hochgeladen.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M8 22l5-7 4 5 3-4 4 6z' fill='white'/%3E%3Ccircle cx='21' cy='11' r='2.5' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <link rel="modulepreload" href="app.js">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>JPG Mini</h1>
+      <p class="tag">Bilder für den E-Mail-Versand verkleinern. Alles passiert in deinem Browser, es wird nichts hochgeladen.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card" aria-labelledby="h-preset">
+      <h2 id="h-preset">Ziel wählen</h2>
+      <div class="presets" role="radiogroup" aria-labelledby="h-preset">
+        <label class="preset"><input type="radio" name="preset" value="lossless">
+          <span><b>Verlustfrei</b><small>Volle Qualität, nur unnötigen Ballast entfernen</small></span></label>
+        <label class="preset"><input type="radio" name="preset" value="email" checked>
+          <span><b>E-Mail</b><small>Max. 2048 px, sehr gute Qualität</small></span></label>
+        <label class="preset"><input type="radio" name="preset" value="small">
+          <span><b>Möglichst klein</b><small>Max. 1280 px, gute Qualität</small></span></label>
+        <label class="preset"><input type="radio" name="preset" value="jxl-lossless">
+          <span><b>JPEG XL verlustfrei</b><small>Ca. 20 % kleiner, jederzeit zurück zu JPG</small></span></label>
+        <label class="preset"><input type="radio" name="preset" value="jxl-small">
+          <span><b>JPEG XL stark komprimiert</b><small>Kleinste Dateien, max. 2048 px</small></span></label>
+        <label class="preset"><input type="radio" name="preset" value="custom">
+          <span><b>Eigene Einstellungen</b><small>Alles selbst festlegen</small></span></label>
+      </div>
+
+      <details id="advanced" class="advanced">
+        <summary>Einstellungen im Detail</summary>
+        <div class="grid">
+          <fieldset>
+            <legend>Ausgabeformat</legend>
+            <label><input type="radio" name="format" value="jpg"> JPG</label>
+            <label><input type="radio" name="format" value="jxl"> JPEG XL (.jxl)</label>
+          </fieldset>
+          <fieldset>
+            <legend>Komprimierung</legend>
+            <label><input type="radio" name="mode" value="lossless"> Verlustfrei</label>
+            <label><input type="radio" name="mode" value="lossy"> Verlustbehaftet</label>
+          </fieldset>
+          <div class="field lossy-only">
+            <label for="quality">Qualität: <output id="qualityOut">80</output></label>
+            <input type="range" id="quality" min="1" max="100" value="80">
+            <div class="scale"><span>klein</span><span>schön</span></div>
+          </div>
+          <div class="field lossy-only">
+            <label for="maxEdge">Maximale Kantenlänge</label>
+            <select id="maxEdge">
+              <option value="0">Originalgröße</option>
+              <option value="3840">3840 px (4K)</option>
+              <option value="2560">2560 px</option>
+              <option value="2048">2048 px</option>
+              <option value="1600">1600 px</option>
+              <option value="1280">1280 px</option>
+              <option value="1024">1024 px</option>
+              <option value="800">800 px</option>
+            </select>
+          </div>
+          <div class="field lossy-only">
+            <label for="maxKB">Höchstens pro Bild</label>
+            <select id="maxKB">
+              <option value="0">Keine Grenze</option>
+              <option value="150">150 KB</option>
+              <option value="300">300 KB</option>
+              <option value="500">500 KB</option>
+              <option value="1000">1 MB</option>
+              <option value="2000">2 MB</option>
+            </select>
+            <small class="hint">Senkt die Qualität bei Bedarf automatisch.</small>
+          </div>
+          <div class="field jxl-only">
+            <label for="effort">JPEG-XL-Aufwand</label>
+            <select id="effort">
+              <option value="3">Schnell</option>
+              <option value="5">Ausgewogen</option>
+              <option value="7">Gründlich (Standard)</option>
+              <option value="9">Maximal (langsam)</option>
+            </select>
+          </div>
+          <fieldset class="meta">
+            <legend>Metadaten</legend>
+            <label><input type="checkbox" id="keepIcc"> Farbprofil behalten</label>
+            <label><input type="checkbox" id="keepExif"> Kamera-Daten, Datum und GPS behalten</label>
+            <small class="hint">Die Bilddrehung bleibt immer erhalten.</small>
+          </fieldset>
+          <div class="field jpg-lossy-only">
+            <label><input type="checkbox" id="sub444"> Volle Farbauflösung (4:4:4)</label>
+            <small class="hint">Schärfere Farbkanten, aber größere Dateien.</small>
+          </div>
+        </div>
+        <p id="losslessNote" class="hint">Verlustfrei ändert die Pixel nicht. Deshalb wird dabei auch nicht verkleinert.</p>
+      </details>
+
+      <p id="jxlWarn" class="warn" hidden>
+        <b>Hinweis zu JPEG XL:</b> Viele E-Mail-Programme, Webmail-Vorschauen und Windows- oder Android-Geräte
+        können .jxl noch nicht anzeigen. Für Bilder, die jeder sofort öffnen soll, ist JPG die sichere Wahl.
+      </p>
+    </section>
+
+    <section id="drop" class="drop" tabindex="0" role="button" aria-label="Bilder auswählen oder hierher ziehen">
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.avif,.heic,.heif" multiple hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40"><path fill="currentColor" d="M19 13v6H5v-6H3v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6zm-8-9.17L7.41 7.41 6 6l6-6 6 6-1.41 1.41L13 3.83V16h-2z"/></svg>
+      <p><b>Bilder hierher ziehen</b> oder <u>auswählen</u></p>
+      <small>JPG empfohlen, auch PNG, WebP und (je nach Browser) HEIC</small>
+    </section>
+
+    <section id="results" class="card" hidden>
+      <div class="summary">
+        <div>
+          <div class="totals"><span id="sumBefore">0 B</span> → <b id="sumAfter">0 B</b> <span id="sumSaved" class="saved"></span></div>
+          <div id="mailHint" class="hint"></div>
+        </div>
+        <div class="actions">
+          <button id="shareBtn" class="btn" hidden>Teilen / per Mail senden</button>
+          <button id="zipBtn" class="btn primary" disabled>Alle als ZIP laden</button>
+          <button id="clearBtn" class="btn ghost">Liste leeren</button>
+        </div>
+      </div>
+      <ul id="list" class="list"></ul>
+    </section>
+
+    <section class="card faq">
+      <h2>Wie funktioniert das?</h2>
+      <details>
+        <summary>Was heißt „verlustfrei“?</summary>
+        <p>Ein JPG speichert das Bild in vielen kleinen Blöcken, die anschließend nochmals verpackt werden. JPG Mini packt
+          nur neu, mit optimierten Tabellen und progressiver Speicherung (mozjpeg). Dazu entfernt es Vorschaubilder und
+          Metadaten. Jedes Pixel bleibt exakt gleich. Typisch sind 5 bis 20 % Ersparnis.</p>
+      </details>
+      <details>
+        <summary>Was bringt JPEG XL?</summary>
+        <p>JPEG XL ist ein modernes Bildformat. Ein vorhandenes JPG lässt sich ohne jeden Verlust etwa 20 % kleiner
+          speichern und später bitgenau wieder in das Original-JPG zurückverwandeln. Verlustbehaftet ist JPEG XL bei
+          gleicher Qualität deutlich kleiner als JPG. Der Haken: Noch nicht jedes Programm kann es öffnen
+          (Safari und Apple-Geräte ja, viele andere noch nicht).</p>
+      </details>
+      <details>
+        <summary>Wie groß darf eine E-Mail sein?</summary>
+        <p>Die meisten Anbieter erlauben 20 bis 25 MB pro E-Mail (z. B. Gmail 25 MB, Outlook 20 MB). Beim Versand werden
+          Anhänge umkodiert und dadurch etwa ein Drittel größer. Bleib daher am besten unter etwa 15 MB an Bildern.</p>
+      </details>
+      <details>
+        <summary>Werden meine Bilder hochgeladen?</summary>
+        <p>Nein. Die Komprimierung läuft mit WebAssembly direkt auf deinem Gerät. Die Bilder verlassen
+          deinen Browser nie.</p>
+      </details>
+    </section>
+  </main>
+
+  <dialog id="viewer" class="viewer">
+    <div class="viewer-bar">
+      <span id="viewerTitle"></span>
+      <span class="viewer-actions">
+        <button id="holdOrig" class="btn">Gedrückt halten: Original</button>
+        <button id="closeViewer" class="btn ghost" aria-label="Schließen">✕</button>
+      </span>
+    </div>
+    <div class="viewer-body">
+      <img id="viewerImg" alt="">
+      <p id="viewerMsg" class="hint" hidden></p>
+    </div>
+  </dialog>
+
+  <footer class="wrap foot">
+    <small>JPG Mini · mozjpeg &amp; libjxl als WebAssembly · <a href="https://github.com/cortress/jpgmini">Quellcode</a></small>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
